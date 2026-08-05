@@ -79,3 +79,16 @@ def test_root_returns_application_configuration() -> None:
     assert body["environment"] == "development"
     assert body["log_level"] == "info"
     assert body["status"] == "running"
+
+
+def test_root_returns_application_configuration() -> None:
+    response = client.get("/")
+
+    assert response.status_code == 200
+
+    body = response.json()
+
+    assert body["application"] == "incident-platform-api"
+    assert body["environment"] == "development"
+    assert body["log_level"] == "info"
+    assert body["status"] == "running"
