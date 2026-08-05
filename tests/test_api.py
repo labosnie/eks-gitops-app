@@ -66,3 +66,16 @@ def test_reject_invalid_severity() -> None:
     )
 
     assert response.status_code == 422
+
+
+def test_root_returns_application_configuration() -> None:
+    response = client.get("/")
+
+    assert response.status_code == 200
+
+    body = response.json()
+
+    assert body["application"] == "incident-platform-api"
+    assert body["environment"] == "development"
+    assert body["log_level"] == "info"
+    assert body["status"] == "running"

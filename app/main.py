@@ -1,20 +1,23 @@
 from fastapi import FastAPI, status
 
+from app.config import settings
 from app.models import Incident, IncidentCreate
 from app.store import incidents
 
 
 app = FastAPI(
-    title="Incident Platform API",
+    title=settings.app_name,
     description="API de gestion d'incidents pour la plateforme GitOps Kubernetes",
-    version="0.1.0",
+    version="0.2.0",
 )
 
 
 @app.get("/")
 def read_root() -> dict[str, str]:
     return {
-        "application": "incident-platform-api",
+        "application": settings.app_name,
+        "environment": settings.app_env,
+        "log_level": settings.log_level,
         "status": "running",
     }
 
