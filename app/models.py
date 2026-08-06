@@ -1,8 +1,8 @@
-from datetime import datetime, timezone
+from datetime import datetime
 from enum import StrEnum
-from uuid import UUID, uuid4
+from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class Severity(StrEnum):
@@ -19,8 +19,8 @@ class IncidentCreate(BaseModel):
 
 
 class Incident(IncidentCreate):
-    id: UUID = Field(default_factory=uuid4)
-    status: str = "open"
-    created_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc)
-    )
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    status: str
+    created_at: datetime
