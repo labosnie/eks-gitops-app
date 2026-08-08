@@ -1,5 +1,3 @@
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, Response, status
 from sqlalchemy import select
@@ -7,22 +5,15 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.database import Base, check_database, engine, get_session
+from app.database import check_database, get_session
 from app.db_models import IncidentRecord
 from app.models import Incident, IncidentCreate
-
-
-@asynccontextmanager
-async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-    Base.metadata.create_all(bind=engine)
-    yield
 
 
 app = FastAPI(
     title=settings.app_name,
     description="API de gestion d'incidents pour la plateforme GitOps Kubernetes",
-    version="0.3.0",
-    lifespan=lifespan,
+    version="0.4.0",
 )
 
 
