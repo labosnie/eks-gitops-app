@@ -39,6 +39,10 @@ WORKDIR /app
 COPY --from=builder /opt/venv /opt/venv
 COPY --chown=app:app app ./app
 
+
+COPY alembic.ini ./alembic.ini
+COPY alembic ./alembic
+
 USER app
 
 EXPOSE 8000
