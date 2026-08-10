@@ -13,7 +13,7 @@ from app.models import Incident, IncidentCreate
 app = FastAPI(
     title=settings.app_name,
     description="API de gestion d'incidents pour la plateforme GitOps Kubernetes",
-    version="0.4.0",
+    version="0.5.0",
 )
 
 
