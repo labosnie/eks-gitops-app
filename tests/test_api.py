@@ -62,6 +62,7 @@ def test_create_and_list_incident(client: TestClient) -> None:
     assert created_incident["status"] == "open"
     assert "id" in created_incident
     assert "created_at" in created_incident
+    assert "updated_at" in created_incident
 
     list_response = client.get("/incidents")
 

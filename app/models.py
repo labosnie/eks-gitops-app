@@ -24,3 +24,4 @@ class Incident(IncidentCreate):
     id: UUID
     status: str
     created_at: datetime
+    updated_at: datetime
