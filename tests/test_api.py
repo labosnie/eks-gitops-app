@@ -96,3 +96,13 @@ def test_root_returns_application_configuration(
     assert body["environment"] == "development"
     assert body["log_level"] == "info"
     assert body["status"] == "running"
+
+
+def test_metrics_endpoint(client: TestClient) -> None:
+    client.get("/health")
+
+    response = client.get("/metrics")
+
+    assert response.status_code == 200
+    assert "incident_api_http_requests_total" in response.text
+    assert "incident_api_http_request_duration_seconds" in response.text
