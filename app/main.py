@@ -1,5 +1,12 @@
+from time import perf_counter
 
-from fastapi import Depends, FastAPI, Response, status
+from fastapi import Depends, FastAPI, Request, Response, status
+from prometheus_client import (
+    CONTENT_TYPE_LATEST,
+    Counter,
+    Histogram,
+    generate_latest,
+)
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -10,11 +17,56 @@ from app.db_models import IncidentRecord
 from app.models import Incident, IncidentCreate
 
 
+HTTP_REQUESTS_TOTAL = Counter(
+    "incident_api_http_requests_total",
+    "Nombre total de requêtes HTTP reçues par incident-api.",
+    ["method", "path", "status"],
+)
+
+HTTP_REQUEST_DURATION_SECONDS = Histogram(
+    "incident_api_http_request_duration_seconds",
+    "Durée des requêtes HTTP incident-api en secondes.",
+    ["method", "path"],
+)
+
+
 app = FastAPI(
     title=settings.app_name,
     description="API de gestion d'incidents pour la plateforme GitOps Kubernetes",
-    version="0.5.0",
+    version="0.6.0",
 )
+
+
+@app.middleware("http")
+async def prometheus_middleware(
+    request: Request,
+    call_next,
+) -> Response:
+    start_time = perf_counter()
+    status_code = 500
+
+    try:
+        response = await call_next(request)
+        status_code = response.status_code
+        return response
+
+    finally:
+        route = request.scope.get("route")
+        path = getattr(route, "path", request.url.path)
+
+        if path != "/metrics":
+            duration = perf_counter() - start_time
+
+            HTTP_REQUESTS_TOTAL.labels(
+                method=request.method,
+                path=path,
+                status=str(status_code),
+            ).inc()
+
+            HTTP_REQUEST_DURATION_SECONDS.labels(
+                method=request.method,
+                path=path,
+            ).observe(duration)
 
 
 @app.get("/")
@@ -36,26 +88,49 @@ def health_check() -> dict[str, str]:
 def readiness_check(response: Response) -> dict[str, object]:
     try:
         check_database()
+
     except SQLAlchemyError:
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+
         return {
             "status": "not_ready",
-            "checks": {"database": "error"},
+            "checks": {
+                "database": "error",
+            },
         }
 
     return {
         "status": "ready",
-        "checks": {"database": "ok"},
+        "checks": {
+            "database": "ok",
+        },
     }
 
 
-@app.get("/incidents", response_model=list[Incident])
+@app.get(
+    "/metrics",
+    include_in_schema=False,
+)
+def metrics() -> Response:
+    return Response(
+        content=generate_latest(),
+        headers={
+            "Content-Type": CONTENT_TYPE_LATEST,
+        },
+    )
+
+
+@app.get(
+    "/incidents",
+    response_model=list[Incident],
+)
 def list_incidents(
     session: Session = Depends(get_session),
 ) -> list[IncidentRecord]:
     statement = select(IncidentRecord).order_by(
         IncidentRecord.created_at.desc()
     )
+
     return list(session.scalars(statement))
 
 
